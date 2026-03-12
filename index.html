@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UT Audit">
+<meta name="theme-color" content="#1F3C6E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.svg">
+<title>UltraTech Field Audit</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold:#F4C300;--gold-dark:#D4A800;--gold-light:#FFF3B0;
+    --navy:#1F3C6E;--navy-light:#2A4F8F;--navy-dark:#142847;
+    --bg:#F5F6FA;--card:#FFFFFF;--text:#1a1a2e;--text-muted:#6B7280;
+    --border:#E5E7EB;--red:#DC2626;--green:#16A34A;
+    --signage:#7B3F00;--painting:#6A0572;--hoarding:#B7410E;
+    --inshop:#1A5276;--pop:#0B6623;--gifts:#7D6608;
+    --radius:12px;--shadow:0 2px 12px rgba(31,60,110,0.10);
+    --shadow-lg:0 8px 32px rgba(31,60,110,0.16);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:480px;margin:0 auto}
+
+  /* ── Topbar ── */
+  .topbar{background:var(--navy);color:white;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+  .topbar-back{background:none;border:none;color:white;font-size:22px;cursor:pointer;padding:4px 8px 4px 0;display:none;align-items:center}
+  .topbar-back.show{display:flex}
+  .topbar-logo{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;letter-spacing:1px;color:var(--gold);flex:1}
+  .topbar-logo span{color:white;font-weight:500}
+  .icon-btn{background:rgba(255,255,255,0.12);border:none;color:white;width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;transition:background 0.15s}
+  .icon-btn:hover{background:rgba(255,255,255,0.22)}
+
+  /* ── Sync status bar ── */
+  .sync-bar{background:var(--navy-dark);padding:4px 16px;display:flex;align-items:center;gap:8px;font-size:11px;min-height:0;overflow:hidden;transition:min-height 0.3s}
+  .sync-bar.visible{min-height:26px}
+  .sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .sync-dot.synced{background:#22C55E}
+  .sync-dot.pending{background:var(--gold);animation:pulse 1s infinite}
+  .sync-dot.error{background:var(--red)}
+  .sync-dot.offline{background:#9CA3AF}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .sync-text{color:rgba(255,255,255,0.75);flex:1}
+  .sync-btn{background:rgba(255,255,255,0.12);border:none;color:white;font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;cursor:pointer}
+
+  /* ── Setup banner ── */
+  .setup-banner{background:linear-gradient(135deg,#7C2D12,#B91C1C);margin:12px 16px;border-radius:var(--radius);padding:14px 16px;color:white}
+  .setup-banner h3{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#FCA5A5;margin-bottom:6px}
+  .setup-banner p{font-size:12px;color:rgba(255,255,255,0.85);line-height:1.5;margin-bottom:10px}
+  .setup-banner input{width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.12);color:white;font-size:12px;font-family:'DM Sans',sans-serif}
+  .setup-banner input::placeholder{color:rgba(255,255,255,0.45)}
+  .setup-banner input:focus{outline:none;border-color:white}
+  .setup-banner button{margin-top:8px;width:100%;padding:9px;background:white;color:#B91C1C;border:none;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer}
+
+  /* ── Bottom Nav ── */
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--navy-dark);display:flex;border-top:2px solid var(--gold);z-index:100}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 12px;cursor:pointer;gap:3px;color:rgba(255,255,255,0.45);transition:color 0.2s;border:none;background:none}
+  .nav-item.active{color:var(--gold)}
+  .nav-icon{font-size:20px}.nav-label{font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase}
+  .nav-badge{position:absolute;top:8px;background:var(--red);color:white;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center}
+
+  /* ── Screens ── */
+  .screen{display:none;padding:16px 16px 80px;animation:fadeUp 0.22s ease}
+  .screen.active{display:block}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── Home ── */
+  .hero-banner{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);border-radius:var(--radius);padding:20px;color:white;margin-bottom:20px;position:relative;overflow:hidden}
+  .hero-banner::after{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;background:var(--gold);opacity:0.08;border-radius:50%}
+  .hero-banner h2{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:4px}
+  .hero-banner p{font-size:13px;color:rgba(255,255,255,0.7)}
+  .hero-stats{display:flex;gap:16px;margin-top:16px}
+  .hero-stat .num{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:var(--gold)}
+  .hero-stat .lbl{font-size:10px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.5px}
+  .section-title{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px}
+  .depot-card{background:var(--card);border-radius:var(--radius);padding:18px;display:flex;align-items:center;gap:14px;cursor:pointer;box-shadow:var(--shadow);margin-bottom:12px;border:2px solid transparent;transition:all 0.18s}
+  .depot-card:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+  .depot-icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .depot-icon.blue{background:linear-gradient(135deg,var(--navy),var(--navy-light))}
+  .depot-icon.green{background:linear-gradient(135deg,#1E5631,#27AE60)}
+  .depot-info{flex:1}
+  .depot-name{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--navy)}
+  .depot-meta{font-size:12px;color:var(--text-muted);margin-top:2px}
+  .depot-count{background:var(--navy);color:var(--gold);font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;padding:6px 12px;border-radius:8px;min-width:40px;text-align:center}
+
+  /* ── Taluka list ── */
+  .taluka-chip{background:var(--card);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:8px;box-shadow:var(--shadow);border-left:4px solid var(--gold);transition:all 0.15s}
+  .taluka-chip:hover{transform:translateX(3px)}
+  .taluka-chip .name{font-weight:600;font-size:15px}
+  .taluka-chip .count{font-size:12px;color:var(--text-muted);margin-top:2px}
+
+  /* ── Outlet cards ── */
+  .outlet-card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;transition:all 0.15s;border:1.5px solid transparent}
+  .outlet-card:hover{border-color:var(--navy)}
+  .outlet-card-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .outlet-avatar{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--navy),var(--navy-light));display:flex;align-items:center;justify-content:center;color:var(--gold);font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;flex-shrink:0}
+  .outlet-name{font-weight:600;font-size:15px}
+  .outlet-owner{font-size:12px;color:var(--text-muted)}
+  .outlet-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;letter-spacing:0.3px}
+  .tag-retail{background:#EEF2FF;color:#3730A3}
+  .tag-subretail{background:#FFF7ED;color:#C2410C}
+  .tag-dealer{background:#F0FDF4;color:#15803D}
+  .tag-ut{background:#FEF9C3;color:#854D0E}
+  .tag-date{background:var(--bg);color:var(--text-muted)}
+  .tag-pending{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A}
+  .tag-synced{background:#F0FDF4;color:#166534;border:1px solid #BBF7D0}
+
+  /* ── Detail ── */
+  .detail-header{background:linear-gradient(135deg,var(--navy),var(--navy-light));border-radius:var(--radius);padding:20px;color:white;margin-bottom:16px}
+  .detail-outlet-name{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:var(--gold);margin-bottom:4px}
+  .detail-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .detail-meta-item label{font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px}
+  .detail-meta-item span{font-size:14px;font-weight:500;color:white}
+  .section-card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .section-card-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:6px}
+  .section-card-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .field-row{display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--bg)}
+  .field-row:last-child{border-bottom:none}
+  .field-label{font-size:12px;color:var(--text-muted);flex:1}
+  .field-value{font-size:13px;font-weight:600;text-align:right;flex:1}
+  .field-value.highlight{color:var(--navy)}
+  .brands-grid{display:flex;flex-wrap:wrap;gap:6px}
+  .brand-pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
+  .brand-pill.yes{background:#F0FDF4;color:#166534;border:1px solid #BBF7D0}
+  .brand-pill.no{background:var(--bg);color:var(--text-muted);border:1px solid var(--border)}
+  .remarks-box{background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;font-size:13px;color:#78350F;font-style:italic;line-height:1.5}
+
+  /* ── Form ── */
+  .form-section-label{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:white;padding:8px 12px;border-radius:8px;margin:16px 0 10px;display:flex;align-items:center;gap:6px}
+  .form-group{margin-bottom:12px}
+  .form-group label{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px}
+  .form-control{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;background:white;color:var(--text);transition:border-color 0.15s;appearance:none}
+  .form-control:focus{outline:none;border-color:var(--navy)}
+  .form-control::placeholder{color:#C4C9D4}
+  .yn-group{display:flex;gap:8px}
+  .yn-btn{flex:1;padding:9px;border-radius:8px;border:1.5px solid var(--border);font-size:14px;font-weight:600;cursor:pointer;background:white;color:var(--text-muted);transition:all 0.15s}
+  .yn-btn.active-y{background:#F0FDF4;border-color:#16A34A;color:#15803D}
+  .yn-btn.active-n{background:#FEF2F2;border-color:#DC2626;color:#DC2626}
+  .qty-detail-row{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+  .btn-primary{width:100%;padding:14px;background:var(--gold);color:var(--navy-dark);border:none;border-radius:var(--radius);font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;letter-spacing:0.5px;cursor:pointer;transition:all 0.15s;margin-top:16px}
+  .btn-primary:hover{background:var(--gold-dark);transform:translateY(-1px)}
+
+  /* ── Dashboard ── */
+  .dash-depot-hdr{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:white;padding:10px 14px;border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .dash-table-wrap{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  thead tr{background:var(--bg)}
+  th{padding:9px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted);border-bottom:2px solid var(--border);white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid var(--bg);color:var(--text)}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--bg)}
+  .td-num{font-weight:600;color:var(--navy);text-align:right}
+  .td-pct{font-weight:700;color:var(--green);text-align:right}
+  tfoot td{font-weight:700;background:var(--navy);color:var(--gold)}
+
+  /* ── Search ── */
+  .search-input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;background:white;margin-bottom:16px}
+  .search-input:focus{outline:none;border-color:var(--navy)}
+  .empty-state{text-align:center;padding:48px 24px;color:var(--text-muted)}
+  .empty-state .icon{font-size:40px;margin-bottom:12px}
+  .empty-state p{font-size:14px}
+
+  /* ── Toast ── */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:var(--gold);padding:10px 20px;border-radius:100px;font-size:13px;font-weight:600;opacity:0;transition:all 0.3s;z-index:999;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .filter-row{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+  .filter-chip{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;background:white;color:var(--text-muted);transition:all 0.15s}
+  .filter-chip.active{background:var(--navy);color:white;border-color:var(--navy)}
+  .badge{background:var(--gold);color:var(--navy-dark);font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px}
+  .spinning{animation:spin 1s linear infinite}
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="topbar-back" id="backBtn" onclick="goBack()">←</button>
+  <div class="topbar-logo">ULTRA<span>TECH</span> <span style="font-size:12px;color:rgba(255,255,255,0.5);font-family:'DM Sans'">Field Audit</span></div>
+  <div style="display:flex;gap:6px">
+    <button class="icon-btn" id="syncNowBtn" onclick="syncNow()" title="Sync now">🔄</button>
+    <button class="icon-btn" onclick="showSettings()" title="Settings">⚙️</button>
+  </div>
+</div>
+
+<!-- Sync Status Bar -->
+<div class="sync-bar" id="syncBar">
+  <div class="sync-dot" id="syncDot"></div>
+  <span class="sync-text" id="syncText"></span>
+  <button class="sync-btn" id="syncRetryBtn" style="display:none" onclick="syncNow()">Retry</button>
+</div>
+
+<!-- Setup Banner -->
+<div class="setup-banner" id="setupBanner" style="display:none">
+  <h3>⚠️ Google Sheets Not Connected</h3>
+  <p>Paste your Apps Script deployment URL below to enable live sync. Data entry still works offline without it.</p>
+  <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+  <button onclick="saveScriptUrl()">Connect Google Sheets →</button>
+</div>
+
+<!-- Screens -->
+<div class="screen active" id="screen-home">
+  <div class="hero-banner">
+    <h2>Field Audit Tracker</h2>
+    <p>West Bengal — Kalighat & Diamond Harbour</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="stat-total">0</div><div class="lbl">Outlets</div></div>
+      <div class="hero-stat"><div class="num" id="stat-today">0</div><div class="lbl">Today</div></div>
+      <div class="hero-stat"><div class="num" id="stat-ut">0%</div><div class="lbl">UT Share</div></div>
+      <div class="hero-stat"><div class="num" id="stat-pending">0</div><div class="lbl">Pending Sync</div></div>
+    </div>
+  </div>
+  <div class="section-title">Your Depots</div>
+  <div class="depot-card" onclick="openDepot('kalighat')">
+    <div class="depot-icon blue">🏪</div>
+    <div class="depot-info">
+      <div class="depot-name">Kalighat Depot</div>
+      <div class="depot-meta">Baruipur · Bhangar · Budge Budge · Sonarpur · Thakurpukur</div>
+    </div>
+    <div class="depot-count" id="count-kalighat">0</div>
+  </div>
+  <div class="depot-card" onclick="openDepot('diamond')">
+    <div class="depot-icon green">🏪</div>
+    <div class="depot-info">
+      <div class="depot-name">Diamond Harbour Depot</div>
+      <div class="depot-meta">Kuntali · Canning · Basanti · Falta · Patharpratima · Namkhana</div>
+    </div>
+    <div class="depot-count" id="count-diamond">0</div>
+  </div>
+  <div class="section-title" style="margin-top:8px">Quick Add</div>
+  <div class="depot-card" onclick="showAddForm()" style="border-color:var(--gold);background:linear-gradient(135deg,#FFFBEB,#FEF3C7)">
+    <div class="depot-icon" style="background:var(--gold)">➕</div>
+    <div class="depot-info">
+      <div class="depot-name" style="color:var(--navy-dark)">Log New Outlet Visit</div>
+      <div class="depot-meta">Tap to add a new field entry</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-depot"><div id="taluka-list"></div></div>
+<div class="screen" id="screen-outlets"><div class="filter-row" id="outlet-filters"></div><div id="outlet-list"></div></div>
+<div class="screen" id="screen-detail"><div id="detail-content"></div></div>
+
+<div class="screen" id="screen-add">
+  <form id="addForm" onsubmit="submitForm(event)">
+    <div class="form-section-label" style="background:var(--navy)">📍 Location</div>
+    <div class="form-group"><label>Depot</label>
+      <select class="form-control" id="f-depot" onchange="updateTalukaOptions()" required>
+        <option value="">Select Depot</option>
+        <option value="kalighat">Kalighat Depot</option>
+        <option value="diamond">Diamond Harbour Depot</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Taluka</label>
+      <select class="form-control" id="f-taluka" required><option value="">Select Taluka</option></select>
+    </div>
+    <div class="form-group"><label>Visit Date</label><input type="date" class="form-control" id="f-date" required></div>
+
+    <div class="form-section-label" style="background:var(--navy)">🏪 Outlet Details</div>
+    <div class="form-group"><label>Outlet Name</label><input type="text" class="form-control" id="f-name" placeholder="e.g. Sharma Building Materials" required></div>
+    <div class="form-group"><label>Owner Name</label><input type="text" class="form-control" id="f-owner" placeholder="Owner / Contact Person"></div>
+    <div class="form-group"><label>Contact No.</label><input type="tel" class="form-control" id="f-contact" placeholder="10-digit mobile"></div>
+    <div class="form-group"><label>Outlet Type</label>
+      <select class="form-control" id="f-type" required>
+        <option value="">Select Type</option>
+        <option>Retail</option><option>Sub-Retail</option><option>Dealer</option>
+      </select>
+    </div>
+
+    <div class="form-section-label" style="background:#1E5631">🏷️ Brands Sold</div>
+    <div id="brands-form"></div>
+
+    <div class="form-section-label" style="background:#8B0000">📦 Branding Items (Qty)</div>
+    <div style="font-size:12px;font-weight:700;color:var(--signage);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Signage / Board</div>
+    <div class="form-group"><label>NLB (Non-Lit Board)</label><input type="number" class="form-control" id="f-nlb" min="0" placeholder="0"></div>
+    <div class="form-group"><label>GSB (Glow Sign Board)</label><input type="number" class="form-control" id="f-gsb" min="0" placeholder="0"></div>
+    <div class="form-group"><label>ACP (Acrylic Board)</label><input type="number" class="form-control" id="f-acp" min="0" placeholder="0"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--painting);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">Paintings</div>
+    <div class="form-group"><label>Outlet Painting</label><input type="number" class="form-control" id="f-painting" min="0" placeholder="0"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--hoarding);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">Hoarding</div>
+    <div class="form-group"><label>Hoarding Standard</label><input type="number" class="form-control" id="f-hoardstd" min="0" placeholder="0"></div>
+    <div class="form-group"><label>Outlet Hoarding</label><input type="number" class="form-control" id="f-hoarding" min="0" placeholder="0"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--inshop);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">In-Shop Branding</div>
+    <div class="qty-detail-row">
+      <div class="form-group"><label>Qty</label><input type="number" class="form-control" id="f-inshop" min="0" placeholder="0"></div>
+      <div class="form-group"><label>Details</label><input type="text" class="form-control" id="f-inshop-d" placeholder="Describe..."></div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--pop);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">PoP / PoS</div>
+    <div class="qty-detail-row">
+      <div class="form-group"><label>Qty</label><input type="number" class="form-control" id="f-pop" min="0" placeholder="0"></div>
+      <div class="form-group"><label>Details</label><input type="text" class="form-control" id="f-pop-d" placeholder="Describe..."></div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--gifts);text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">Gifts & Giveaway</div>
+    <div class="qty-detail-row">
+      <div class="form-group"><label>Qty</label><input type="number" class="form-control" id="f-gifts" min="0" placeholder="0"></div>
+      <div class="form-group"><label>Details</label><input type="text" class="form-control" id="f-gifts-d" placeholder="Describe..."></div>
+    </div>
+    <div class="form-section-label" style="background:var(--text-muted)">📝 Remarks</div>
+    <div class="form-group"><textarea class="form-control" id="f-remarks" rows="3" placeholder="Any observations..."></textarea></div>
+    <button type="submit" class="btn-primary">✅ Save Outlet Visit</button>
+  </form>
+</div>
+
+<div class="screen" id="screen-dashboard"><div id="dashboard-content"></div></div>
+<div class="screen" id="screen-search">
+  <input class="search-input" type="text" id="search-input" placeholder="Search outlet name, owner, taluka..." oninput="runSearch()">
+  <div id="search-results"></div>
+</div>
+
+<div class="screen" id="screen-settings">
+  <div class="section-card" style="margin-bottom:12px">
+    <div class="section-card-title"><span class="dot" style="background:var(--navy)"></span>Google Sheets Connection</div>
+    <div class="form-group"><label>Apps Script URL</label>
+      <input type="url" class="form-control" id="settings-url" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <button onclick="saveScriptUrl(true)" style="width:100%;padding:11px;background:var(--navy);color:white;border:none;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer">💾 Save & Test Connection</button>
+  </div>
+  <div class="section-card">
+    <div class="section-card-title"><span class="dot" style="background:var(--red)"></span>Danger Zone</div>
+    <button onclick="clearAllData()" style="width:100%;padding:11px;background:#FEF2F2;color:var(--red);border:1.5px solid #FECACA;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer">🗑 Clear All Local Data</button>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:8px">This only clears data on this device. Google Sheets data is unaffected.</p>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item active" data-screen="home" onclick="navTo('home')" style="position:relative">
+    <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
+  </button>
+  <button class="nav-item" data-screen="add" onclick="showAddForm()">
+    <span class="nav-icon">➕</span><span class="nav-label">Add</span>
+  </button>
+  <button class="nav-item" data-screen="dashboard" onclick="navTo('dashboard');renderDashboard()">
+    <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+  </button>
+  <button class="nav-item" data-screen="search" onclick="navTo('search')">
+    <span class="nav-icon">🔍</span><span class="nav-label">Lookup</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ─────────────────────────────────────────────────────────────────
+const DEPOTS = {
+  kalighat: { name:"Kalighat Depot", talukas:["Baruipur","Bhangar","Budge Budge","Sonarpur","Thakurpukur"], color:"#1F3C6E" },
+  diamond:  { name:"Diamond Harbour Depot", talukas:["Kuntali","Canning","Basanti","Falta","Patharpratima","Namkhana"], color:"#1E5631" }
+};
+const BRANDS = ["UltraTech","Ambuja","ACC","Shree","Dalmia","Others"];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let outlets    = JSON.parse(localStorage.getItem('ut_outlets') || '[]');
+let syncQueue  = JSON.parse(localStorage.getItem('ut_queue')   || '[]');
+let scriptUrl  = localStorage.getItem('ut_script_url') || '';
+let navStack   = ['home'];
+let currentDepot  = null;
+let currentTaluka = null;
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.onload = () => {
+  document.getElementById('f-date').valueAsDate = new Date();
+  buildBrandsForm();
+  updateHomeStats();
+  updateSyncBar();
+  if (!scriptUrl) showSetupBanner();
+  else document.getElementById('settings-url').value = scriptUrl;
+  if (scriptUrl && syncQueue.length) syncNow();
+  window.addEventListener('online',  () => { updateSyncBar(); if(syncQueue.length) syncNow(); });
+  window.addEventListener('offline', () => updateSyncBar());
+};
+
+function persist() {
+  localStorage.setItem('ut_outlets', JSON.stringify(outlets));
+  localStorage.setItem('ut_queue',   JSON.stringify(syncQueue));
+  updateHomeStats();
+  updateSyncBar();
+}
+
+// ── Sync bar ───────────────────────────────────────────────────────────────
+function updateSyncBar() {
+  const bar  = document.getElementById('syncBar');
+  const dot  = document.getElementById('syncDot');
+  const txt  = document.getElementById('syncText');
+  const rBtn = document.getElementById('syncRetryBtn');
+  const pending = syncQueue.filter(q=>q.action==='add').length;
+
+  if (!scriptUrl) {
+    bar.className = 'sync-bar visible';
+    dot.className = 'sync-dot offline';
+    txt.textContent = 'Not connected to Google Sheets';
+    rBtn.style.display = 'none';
+    return;
+  }
+  if (!navigator.onLine) {
+    bar.className = 'sync-bar visible';
+    dot.className = 'sync-dot offline';
+    txt.textContent = `Offline — ${pending} entr${pending!==1?'ies':'y'} queued`;
+    rBtn.style.display = 'none';
+    return;
+  }
+  if (pending > 0) {
+    bar.className = 'sync-bar visible';
+    dot.className = 'sync-dot pending';
+    txt.textContent = `${pending} entr${pending!==1?'ies':'y'} waiting to sync`;
+    rBtn.style.display = 'block';
+    return;
+  }
+  bar.className = 'sync-bar visible';
+  dot.className = 'sync-dot synced';
+  txt.textContent = 'All entries synced to Google Sheets ✓';
+  rBtn.style.display = 'none';
+}
+
+// ── Sync engine ────────────────────────────────────────────────────────────
+async function syncNow() {
+  if (!scriptUrl || !navigator.onLine || syncQueue.length === 0) return;
+  const btn = document.getElementById('syncNowBtn');
+  btn.classList.add('spinning');
+
+  const failed = [];
+  for (const job of syncQueue) {
+    try {
+      const res = await fetch(scriptUrl, {
+        method: 'POST',
+        body: JSON.stringify(job),
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.status !== 'ok') failed.push(job);
+    } catch(e) {
+      failed.push(job);
+    }
+  }
+
+  syncQueue = failed;
+  persist();
+  btn.classList.remove('spinning');
+
+  if (failed.length === 0) {
+    showToast('✅ All entries synced to Google Sheets!');
+  } else {
+    showToast(`⚠️ ${failed.length} entries failed — will retry`);
+  }
+  updateSyncBar();
+}
+
+async function pushToSheet(entry) {
+  if (!scriptUrl || !navigator.onLine) {
+    syncQueue.push({ action:'add', entry });
+    persist();
+    return;
+  }
+  try {
+    const res = await fetch(scriptUrl, {
+      method:'POST',
+      body: JSON.stringify({ action:'add', entry }),
+      headers:{'Content-Type':'application/json'}
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message);
+    // Mark as synced
+    const o = outlets.find(x=>x.id===entry.id);
+    if (o) { o.synced = true; persist(); }
+    showToast('✅ Saved & synced to Sheets!');
+  } catch(e) {
+    syncQueue.push({ action:'add', entry });
+    persist();
+    showToast('📥 Saved locally — will sync when online');
+  }
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+function showSettings() {
+  document.getElementById('settings-url').value = scriptUrl;
+  navStack.push('settings');
+  navTo('settings');
+}
+
+function showSetupBanner() {
+  document.getElementById('setupBanner').style.display = 'block';
+}
+
+async function saveScriptUrl(fromSettings) {
+  const url = fromSettings
+    ? document.getElementById('settings-url').value.trim()
+    : document.getElementById('scriptUrlInput').value.trim();
+  if (!url) { showToast('Please enter a valid URL'); return; }
+
+  scriptUrl = url;
+  localStorage.setItem('ut_script_url', url);
+  document.getElementById('setupBanner').style.display = 'none';
+  document.getElementById('settings-url').value = url;
+
+  showToast('🔗 Testing connection...');
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast('✅ Connected! Pulling existing data...');
+      // Pull all existing rows from the sheet
+      const remote = data.entries || [];
+      if (remote.length) {
+        outlets = remote;
+        persist();
+        showToast(`✅ Loaded ${remote.length} entries from Google Sheets`);
+      }
+      updateSyncBar();
+      if (syncQueue.length) syncNow();
+    }
+  } catch(e) {
+    showToast('⚠️ Connected but could not read data — check script permissions');
+    updateSyncBar();
+  }
+}
+
+function clearAllData() {
+  if (!confirm('Clear ALL local data? This cannot be undone.')) return;
+  outlets = []; syncQueue = [];
+  persist();
+  showToast('All local data cleared');
+  navTo('home');
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function navTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screenId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.screen===screenId));
+  const backBtn = document.getElementById('backBtn');
+  const noBack = ['home','add','dashboard','search','settings'];
+  backBtn.classList.toggle('show', !noBack.includes(screenId));
+}
+
+function goBack() {
+  navStack.pop();
+  const prev = navStack[navStack.length-1];
+  if (prev==='home'){ navTo('home'); return; }
+  if (prev==='depot'){ openDepot(currentDepot,false); return; }
+  navTo(prev||'home');
+}
+
+// ── Depot / Taluka ─────────────────────────────────────────────────────────
+function openDepot(key, push=true) {
+  currentDepot = key;
+  const depot = DEPOTS[key];
+  const depotOutlets = outlets.filter(o=>o.depot===key);
+  const list = document.getElementById('taluka-list');
+  list.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="width:40px;height:40px;border-radius:10px;background:${depot.color};display:flex;align-items:center;justify-content:center;font-size:18px">🏪</div>
+      <div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--navy)">${depot.name}</div>
+        <div style="font-size:12px;color:var(--text-muted)">${depotOutlets.length} outlets logged</div>
+      </div>
+    </div>
+    <div class="section-title">Talukas</div>
+  `;
+  depot.talukas.forEach(t => {
+    const cnt = depotOutlets.filter(o=>o.taluka===t).length;
+    const div = document.createElement('div');
+    div.className='taluka-chip';
+    div.innerHTML=`<div><div class="name">${t}</div><div class="count">${cnt} outlet${cnt!==1?'s':''}</div></div><span style="color:var(--text-muted);font-size:18px">›</span>`;
+    div.onclick=()=>openTaluka(t);
+    list.appendChild(div);
+  });
+  if (push) navStack=['home','depot'];
+  navTo('depot');
+}
+
+function openTaluka(taluka, push=true) {
+  currentTaluka = taluka;
+  renderOutletList(outlets.filter(o=>o.depot===currentDepot&&o.taluka===taluka), taluka);
+  if (push) navStack=['home','depot','outlets'];
+  navTo('outlets');
+}
+
+function renderOutletList(list, title) {
+  const container = document.getElementById('outlet-list');
+  const filters   = document.getElementById('outlet-filters');
+  filters.innerHTML = ['All','Retail','Sub-Retail','Dealer'].map((f,i)=>
+    `<div class="filter-chip${i===0?' active':''}" onclick="filterOutlets(this,'${f}')">${f}</div>`
+  ).join('');
+  renderOutletCards(list, container);
+}
+
+function filterOutlets(el, type) {
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  let list = outlets.filter(o=>o.depot===currentDepot&&o.taluka===currentTaluka);
+  if (type!=='All') list=list.filter(o=>o.type===type);
+  renderOutletCards(list, document.getElementById('outlet-list'));
+}
+
+function renderOutletCards(list, container) {
+  container.innerHTML='';
+  if (!list.length) {
+    container.innerHTML=`<div class="empty-state"><div class="icon">🏪</div><p>No outlets logged yet.<br>Tap ➕ to add one.</p></div>`;
+    return;
+  }
+  list.forEach(o=>{
+    const card=document.createElement('div');
+    card.className='outlet-card';
+    const initials=o.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const typeTag=`tag-${(o.type||'retail').toLowerCase().replace('-','')}`;
+    const syncTag=!scriptUrl?'':(o.synced?'<span class="tag tag-synced">✓ Synced</span>':'<span class="tag tag-pending">⏳ Pending</span>');
+    card.innerHTML=`
+      <div class="outlet-card-header">
+        <div class="outlet-avatar">${initials}</div>
+        <div style="flex:1"><div class="outlet-name">${o.name}</div><div class="outlet-owner">${o.owner||'—'} ${o.contact?'· '+o.contact:''}</div></div>
+      </div>
+      <div class="outlet-tags">
+        <span class="tag ${typeTag}">${o.type||'—'}</span>
+        ${o.brands?.UltraTech==='Y'?'<span class="tag tag-ut">UT ✓</span>':''}
+        <span class="tag tag-date">${o.date||''}</span>
+        ${syncTag}
+      </div>`;
+    card.onclick=()=>openDetail(o.id);
+    container.appendChild(card);
+  });
+}
+
+// ── Detail ─────────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const o=outlets.find(x=>x.id===id);
+  if(!o) return;
+  const dc=document.getElementById('detail-content');
+  const brandPills=BRANDS.map(b=>`<span class="brand-pill ${o.brands?.[b]==='Y'?'yes':'no'}">${b} ${o.brands?.[b]==='Y'?'✓':'✗'}</span>`).join('');
+  const bRow=(label,qty,details,color)=>(qty&&parseInt(qty))||details?`
+    <div class="field-row">
+      <span class="field-label" style="color:${color}">${label}</span>
+      <span class="field-value highlight">${qty||0}${details?` — <span style="font-weight:400;color:var(--text-muted)">${details}</span>`:''}</span>
+    </div>`:'';
+
+  dc.innerHTML=`
+    <div class="detail-header">
+      <div class="detail-outlet-name">${o.name}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.7)">${DEPOTS[o.depot]?.name} · ${o.taluka}</div>
+      <div class="detail-meta">
+        <div class="detail-meta-item"><label>Owner</label><span>${o.owner||'—'}</span></div>
+        <div class="detail-meta-item"><label>Contact</label><span>${o.contact||'—'}</span></div>
+        <div class="detail-meta-item"><label>Type</label><span>${o.type||'—'}</span></div>
+        <div class="detail-meta-item"><label>Visit Date</label><span>${o.date||'—'}</span></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-card-title"><span class="dot" style="background:#1E5631"></span>Brands Sold</div>
+      <div class="brands-grid">${brandPills}</div>
+    </div>
+    <div class="section-card">
+      <div class="section-card-title"><span class="dot" style="background:#8B0000"></span>Branding Items</div>
+      ${bRow('NLB',o.nlb,null,'var(--signage)')}
+      ${bRow('GSB',o.gsb,null,'var(--signage)')}
+      ${bRow('ACP',o.acp,null,'var(--signage)')}
+      ${bRow('Outlet Painting',o.painting,null,'var(--painting)')}
+      ${bRow('Hoarding Std',o.hoardstd,null,'var(--hoarding)')}
+      ${bRow('Outlet Hoarding',o.hoarding,null,'var(--hoarding)')}
+      ${bRow('In-Shop Branding',o.inshop,o.inshop_d,'var(--inshop)')}
+      ${bRow('PoP / PoS',o.pop,o.pop_d,'var(--pop)')}
+      ${bRow('Gifts & Giveaway',o.gifts,o.gifts_d,'var(--gifts)')}
+    </div>
+    ${o.remarks?`<div class="section-card"><div class="section-card-title"><span class="dot" style="background:var(--gold-dark)"></span>Remarks</div><div class="remarks-box">${o.remarks}</div></div>`:''}
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button onclick="deleteOutlet('${o.id}')" style="flex:1;padding:12px;background:#FEF2F2;color:var(--red);border:1.5px solid #FECACA;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px">🗑 Delete</button>
+    </div>`;
+  navStack.push('detail');
+  navTo('detail');
+}
+
+function deleteOutlet(id) {
+  if(!confirm('Delete this outlet entry?')) return;
+  outlets=outlets.filter(o=>o.id!==id);
+  persist();
+  showToast('Outlet deleted');
+  goBack();
+}
+
+// ── Add Form ───────────────────────────────────────────────────────────────
+function buildBrandsForm() {
+  document.getElementById('brands-form').innerHTML=BRANDS.map(b=>`
+    <div class="form-group"><label>${b}</label>
+    <div class="yn-group">
+      <button type="button" class="yn-btn" data-brand="${b}" data-val="Y" onclick="setYN(this)">✓ Yes</button>
+      <button type="button" class="yn-btn" data-brand="${b}" data-val="N" onclick="setYN(this)">✗ No</button>
+    </div></div>`).join('');
+}
+
+function setYN(btn) {
+  const brand=btn.dataset.brand;
+  document.querySelectorAll(`[data-brand="${brand}"]`).forEach(b=>b.classList.remove('active-y','active-n'));
+  btn.classList.add(btn.dataset.val==='Y'?'active-y':'active-n');
+}
+
+function showAddForm(depotPreset, talukaPreset) {
+  document.getElementById('addForm').reset();
+  buildBrandsForm();
+  document.getElementById('f-date').valueAsDate=new Date();
+  if(depotPreset){ document.getElementById('f-depot').value=depotPreset; updateTalukaOptions(); }
+  if(talukaPreset) document.getElementById('f-taluka').value=talukaPreset;
+  navStack=['home','add'];
+  navTo('add');
+}
+
+function updateTalukaOptions() {
+  const depot=document.getElementById('f-depot').value;
+  const sel=document.getElementById('f-taluka');
+  sel.innerHTML='<option value="">Select Taluka</option>';
+  if(depot&&DEPOTS[depot]) DEPOTS[depot].talukas.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const brands={};
+  BRANDS.forEach(b=>{
+    const active=document.querySelector(`[data-brand="${b}"].active-y,[data-brand="${b}"].active-n`);
+    brands[b]=active?active.dataset.val:'';
+  });
+  const entry={
+    id: Date.now().toString(),
+    synced: false,
+    depot:    document.getElementById('f-depot').value,
+    taluka:   document.getElementById('f-taluka').value,
+    date:     document.getElementById('f-date').value,
+    name:     document.getElementById('f-name').value,
+    owner:    document.getElementById('f-owner').value,
+    contact:  document.getElementById('f-contact').value,
+    type:     document.getElementById('f-type').value,
+    brands,
+    nlb:      document.getElementById('f-nlb').value||0,
+    gsb:      document.getElementById('f-gsb').value||0,
+    acp:      document.getElementById('f-acp').value||0,
+    painting: document.getElementById('f-painting').value||0,
+    hoardstd: document.getElementById('f-hoardstd').value||0,
+    hoarding: document.getElementById('f-hoarding').value||0,
+    inshop:   document.getElementById('f-inshop').value||0,
+    inshop_d: document.getElementById('f-inshop-d').value,
+    pop:      document.getElementById('f-pop').value||0,
+    pop_d:    document.getElementById('f-pop-d').value,
+    gifts:    document.getElementById('f-gifts').value||0,
+    gifts_d:  document.getElementById('f-gifts-d').value,
+    remarks:  document.getElementById('f-remarks').value,
+  };
+  outlets.push(entry);
+  persist();
+  navTo('home');
+  navStack=['home'];
+  await pushToSheet(entry);
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const dc=document.getElementById('dashboard-content');
+  dc.innerHTML='';
+  if(!outlets.length){
+    dc.innerHTML=`<div class="empty-state"><div class="icon">📊</div><p>No data yet.</p></div>`;
+    return;
+  }
+  Object.entries(DEPOTS).forEach(([key,depot])=>{
+    const do_=outlets.filter(o=>o.depot===key);
+    const hdr=document.createElement('div');
+    hdr.className='dash-depot-hdr';
+    hdr.style.background=key==='kalighat'?'linear-gradient(90deg,var(--navy),var(--navy-light))':'linear-gradient(90deg,#1E5631,#27AE60)';
+    hdr.innerHTML=`🏪 ${depot.name} <span class="badge">${do_.length}</span>`;
+    dc.appendChild(hdr);
+    const wrap=document.createElement('div');
+    wrap.className='dash-table-wrap';
+    const rows=depot.talukas.map(t=>{
+      const to=do_.filter(o=>o.taluka===t);
+      const n=to.length;
+      const ut=to.filter(o=>o.brands?.UltraTech==='Y').length;
+      const sum=f=>to.reduce((s,o)=>s+(parseInt(o[f])||0),0);
+      return{t,n,retail:to.filter(o=>o.type==='Retail').length,sub:to.filter(o=>o.type==='Sub-Retail').length,dealer:to.filter(o=>o.type==='Dealer').length,ut,pct:n>0?Math.round(ut/n*100):0,nlb:sum('nlb'),gsb:sum('gsb'),acp:sum('acp'),paint:sum('painting'),hoard:sum('hoardstd')+sum('hoarding'),inshop:sum('inshop'),pop:sum('pop'),gifts:sum('gifts')};
+    });
+    const tot=rows.reduce((a,r)=>({n:a.n+r.n,retail:a.retail+r.retail,sub:a.sub+r.sub,dealer:a.dealer+r.dealer,ut:a.ut+r.ut,nlb:a.nlb+r.nlb,gsb:a.gsb+r.gsb,acp:a.acp+r.acp,paint:a.paint+r.paint,hoard:a.hoard+r.hoard,inshop:a.inshop+r.inshop,pop:a.pop+r.pop,gifts:a.gifts+r.gifts}),{n:0,retail:0,sub:0,dealer:0,ut:0,nlb:0,gsb:0,acp:0,paint:0,hoard:0,inshop:0,pop:0,gifts:0});
+    wrap.innerHTML=`<table>
+      <thead><tr><th>Taluka</th><th>Total</th><th>Retail</th><th>Sub-R</th><th>Dealer</th><th>UT✓</th><th>UT%</th><th>NLB</th><th>GSB</th><th>ACP</th><th>Paint</th><th>Hrd</th><th>InShp</th><th>PoP</th><th>Gifts</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td><strong>${r.t}</strong></td><td class="td-num">${r.n}</td><td class="td-num">${r.retail}</td><td class="td-num">${r.sub}</td><td class="td-num">${r.dealer}</td><td class="td-num">${r.ut}</td><td class="td-pct">${r.pct}%</td><td class="td-num">${r.nlb}</td><td class="td-num">${r.gsb}</td><td class="td-num">${r.acp}</td><td class="td-num">${r.paint}</td><td class="td-num">${r.hoard}</td><td class="td-num">${r.inshop}</td><td class="td-num">${r.pop}</td><td class="td-num">${r.gifts}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>TOTAL</td><td>${tot.n}</td><td>${tot.retail}</td><td>${tot.sub}</td><td>${tot.dealer}</td><td>${tot.ut}</td><td>${tot.n>0?Math.round(tot.ut/tot.n*100):0}%</td><td>${tot.nlb}</td><td>${tot.gsb}</td><td>${tot.acp}</td><td>${tot.paint}</td><td>${tot.hoard}</td><td>${tot.inshop}</td><td>${tot.pop}</td><td>${tot.gifts}</td></tr></tfoot>
+    </table>`;
+    dc.appendChild(wrap);
+  });
+}
+
+// ── Search ─────────────────────────────────────────────────────────────────
+function runSearch() {
+  const q=document.getElementById('search-input').value.toLowerCase().trim();
+  const container=document.getElementById('search-results');
+  if(!q){container.innerHTML=`<div class="empty-state"><div class="icon">🔍</div><p>Type to search outlets</p></div>`;return;}
+  const results=outlets.filter(o=>o.name?.toLowerCase().includes(q)||o.owner?.toLowerCase().includes(q)||o.taluka?.toLowerCase().includes(q)||o.contact?.includes(q));
+  if(!results.length){container.innerHTML=`<div class="empty-state"><div class="icon">😶</div><p>No outlets found</p></div>`;return;}
+  container.innerHTML='';
+  results.forEach(o=>{
+    const card=document.createElement('div');card.className='outlet-card';
+    const initials=o.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const typeTag=`tag-${(o.type||'retail').toLowerCase().replace('-','')}`;
+    card.innerHTML=`<div class="outlet-card-header"><div class="outlet-avatar">${initials}</div><div style="flex:1"><div class="outlet-name">${o.name}</div><div class="outlet-owner">${DEPOTS[o.depot]?.name} · ${o.taluka}</div></div></div><div class="outlet-tags"><span class="tag ${typeTag}">${o.type||'—'}</span>${o.brands?.UltraTech==='Y'?'<span class="tag tag-ut">UT ✓</span>':''}<span class="tag tag-date">${o.date||''}</span></div>`;
+    card.onclick=()=>{navStack.push('search');openDetail(o.id);};
+    container.appendChild(card);
+  });
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateHomeStats() {
+  const total=outlets.length;
+  const today=new Date().toISOString().slice(0,10);
+  const todayCount=outlets.filter(o=>o.date===today).length;
+  const utPct=total>0?Math.round(outlets.filter(o=>o.brands?.UltraTech==='Y').length/total*100):0;
+  const pending=syncQueue.filter(q=>q.action==='add').length;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-today').textContent=todayCount;
+  document.getElementById('stat-ut').textContent=utPct+'%';
+  document.getElementById('stat-pending').textContent=pending;
+  document.getElementById('count-kalighat').textContent=outlets.filter(o=>o.depot==='kalighat').length;
+  document.getElementById('count-diamond').textContent=outlets.filter(o=>o.depot==='diamond').length;
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

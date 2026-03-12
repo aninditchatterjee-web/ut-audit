@@ -1,0 +1,25 @@
+{
+  "name": "UltraTech Field Audit",
+  "short_name": "UT Audit",
+  "description": "UltraTech Cement Field Outlet Audit Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1F3C6E",
+  "theme_color": "#1F3C6E",
+  "orientation": "portrait",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
